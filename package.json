@@ -1,0 +1,12 @@
+{
+  "name": "tt-bikefit",
+  "version": "0.2.0",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "bun run server.ts"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.4.0"
+  }
+}

@@ -1,0 +1,16 @@
+# 用户数据：视频和记录，不进仓库
+data/
+
+# 便携版运行时（比较大，不进仓库；别人自己装 Bun 或下载）
+bun.exe
+
+# 依赖和缓存
+node_modules/
+*.bak
+*.bak-*
+*.log
+
+# 系统垃圾文件
+.DS_Store
+Thumbs.db
+desktop.ini
