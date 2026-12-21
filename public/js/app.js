@@ -18,7 +18,7 @@ const IS_MOBILE_DEVICE =
   ((navigator.maxTouchPoints || 0) > 1 && /Macintosh/i.test(navigator.userAgent || ""));
 
 // 在线版的模型和识别引擎优先走 jsDelivr（GitHub 仓库镜像，国内一般能直连，不用翻墙）
-// 注意：heavy 模型 30MB 超过 jsDelivr 的 20MB 限制，只能走原站
+// 注意：heavy 模型 30MB 超过 jsDelivr 的 20MB 单文件限制，镜像上是拆成 .part1/.part2 两片，下完拼接
 const ASSET_MIRRORS = window.TT_LOCAL_STORE
   ? [
       "https://cdn.jsdelivr.net/gh/zh3538925481-gif/TT-BikeFit@main/public/",
@@ -49,12 +49,15 @@ function getAssetBase() {
   return assetBasePromise;
 }
 
-// 按顺序尝试多个地址，谁通用谁；返回完整 Uint8Array；单个地址限时 perTryMs
+// 按顺序尝试多个地址，谁通用谁；返回完整 Uint8Array
+// perTryMs 是“多久没新数据就换源”：只要数据在持续往下来（哪怕很慢）就不会被打断，真卡住才换下一个
 async function fetchBytesWithFallback(urls, onProgress, perTryMs = 25000) {
   let lastErr = null;
   for (const url of urls) {
     const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), perTryMs);
+    let timer = null;
+    const arm = (ms) => { clearTimeout(timer); timer = setTimeout(() => ac.abort(), ms); };
+    arm(perTryMs);
     try {
       const r = await fetch(url, { signal: ac.signal });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -69,6 +72,7 @@ async function fetchBytesWithFallback(urls, onProgress, perTryMs = 25000) {
       const chunks = [];
       let got = 0;
       for (;;) {
+        arm(perTryMs);
         const { done, value } = await reader.read();
         if (done) break;
         chunks.push(value);
@@ -2369,25 +2373,47 @@ async function getLandmarker(modelName) {
 
   // 1) 自己下载模型：能看到进度；某个源失败/超时会自动换下一个
   const rel = `models/pose_landmarker_${modelName}.task`;
-  const urls = Array.from(new Set([
-    ...(modelName === "heavy" ? [] : [assetBase, ...ASSET_MIRRORS].map((b) => b + rel)),
-    BASE + rel,
-  ]));
+  const onModelProgress = (got, total, url) => {
+    const mb = (got / 1048576).toFixed(1);
+    const fromMirror = !url.startsWith(BASE) ? "（国内镜像）" : "";
+    // 网页是 gzip 压缩传输的，Content-Length 是压缩后大小；解压后的字节数可能超过它，这时只报已下载量
+    const showTotal = total && got <= total * 1.02;
+    setLoadStatus(
+      showTotal
+        ? `正在下载识别模型${fromMirror} ${mb} / ${(total / 1048576).toFixed(1)} MB…`
+        : `正在下载识别模型${fromMirror} ${mb} MB…`,
+      showTotal ? Math.min(100, (got / total) * 100) : 4
+    );
+  };
   setLoadStatus(`正在下载识别模型（${modelName}）…`);
-  let modelBuf;
+  let modelBuf = null;
   try {
-    modelBuf = await fetchBytesWithFallback(urls, (got, total, url) => {
-      const mb = (got / 1048576).toFixed(1);
-      const fromMirror = !url.startsWith(BASE) ? "（国内镜像）" : "";
-      // 网页是 gzip 压缩传输的，Content-Length 是压缩后大小；解压后的字节数可能超过它，这时只报已下载量
-      const showTotal = total && got <= total * 1.02;
-      setLoadStatus(
-        showTotal
-          ? `正在下载识别模型${fromMirror} ${mb} / ${(total / 1048576).toFixed(1)} MB…`
-          : `正在下载识别模型${fromMirror} ${mb} MB…`,
-        showTotal ? Math.min(100, (got / total) * 100) : 4
-      );
-    });
+    if (modelName === "heavy" && ASSET_MIRRORS.length) {
+      // heavy 30MB 超过 jsDelivr 20MB 单文件限制：镜像上放的是拆成两片的 .part1/.part2，下完拼起来
+      try {
+        let done = 0;
+        const parts = [];
+        for (const sfx of [".part1", ".part2"]) {
+          const purls = ASSET_MIRRORS.map((b) => b + rel + sfx);
+          const buf = await fetchBytesWithFallback(purls, (got, total, url) => onModelProgress(done + got, 0, url));
+          parts.push(buf);
+          done += buf.length;
+        }
+        modelBuf = new Uint8Array(done);
+        let off = 0;
+        for (const p of parts) { modelBuf.set(p, off); off += p.length; }
+      } catch (e) {
+        console.warn("heavy 镜像分片下载失败，回退原站整文件：", e);
+        modelBuf = null;
+      }
+    }
+    if (!modelBuf) {
+      const urls = Array.from(new Set([
+        ...(modelName === "heavy" ? [] : [assetBase, ...ASSET_MIRRORS].map((b) => b + rel)),
+        BASE + rel,
+      ]));
+      modelBuf = await fetchBytesWithFallback(urls, onModelProgress);
+    }
   } catch (e) {
     throw new Error(`识别模型下载失败（${(e && e.message) || e}），请检查网络后重试`);
   }
