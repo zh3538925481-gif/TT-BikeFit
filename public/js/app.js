@@ -2310,11 +2310,13 @@ async function getLandmarker(modelName) {
         chunks.push(value);
         got += value.length;
         const mb = (got / 1048576).toFixed(1);
+        // 网页是 gzip 压缩传输的，Content-Length 是压缩后大小；解压后的字节数可能超过它，这时只报已下载量
+        const showTotal = total && got <= total * 1.02;
         setLoadStatus(
-          total
+          showTotal
             ? `正在下载识别模型 ${mb} / ${(total / 1048576).toFixed(1)} MB…`
             : `正在下载识别模型 ${mb} MB…`,
-          total ? Math.min(100, (got / total) * 100) : 4
+          showTotal ? Math.min(100, (got / total) * 100) : 4
         );
       }
       modelBuf = new Uint8Array(got);
