@@ -35,10 +35,10 @@ export function buildCSV(record, analysis) {
 }
 
 function statusColor(level) {
-  if (level === "ok") return "#10e58b";
-  if (level === "near") return "#f5b427";
-  if (level === "bad" || level === "out") return "#ff4d6d";
-  return "#00d9ff";
+  if (level === "ok") return "#0e9f6e";
+  if (level === "near") return "#b67600";
+  if (level === "bad" || level === "out") return "#dc3b52";
+  return "#f44d19";
 }
 
 function svgArcPath(a, b, c, r) {
@@ -106,15 +106,15 @@ function buildPostureSVG(meta, analysis) {
 
   const colOf = (mk, val) => {
     // Frame #repIdx is the max-knee BDC frame: judge knee/torso/elbow, keep instant hipAngle calm cyan (BDC hip is naturally open!)
-    if (mk === "hipAngle") return "#00d9ff";
+    if (mk === "hipAngle") return "#f44d19";
     const j = judgeValue(val, getRange(settings.discipline, settings.style, mk));
-    return j ? statusColor(j.status) : "#00d9ff";
+    return j ? statusColor(j.status) : "#f44d19";
   };
 
   const links = [["shoulder", "elbow"], ["elbow", "wrist"], ["shoulder", "hip"], ["hip", "knee"], ["knee", "ankle"], ["ankle", "heel"], ["ankle", "ball"], ["heel", "ball"]];
   const linesSvg = links
     .filter(([a, b]) => P[a] && P[b])
-    .map(([a, b]) => `<line x1="${P[a].x.toFixed(1)}" y1="${P[a].y.toFixed(1)}" x2="${P[b].x.toFixed(1)}" y2="${P[b].y.toFixed(1)}" stroke="#38e8ff" stroke-width="3.2" stroke-linecap="round"/>`)
+    .map(([a, b]) => `<line x1="${P[a].x.toFixed(1)}" y1="${P[a].y.toFixed(1)}" x2="${P[b].x.toFixed(1)}" y2="${P[b].y.toFixed(1)}" stroke="#f44d19" stroke-width="3.2" stroke-linecap="round"/>`)
     .join("");
 
   const arcs = [];
@@ -123,8 +123,8 @@ function buildPostureSVG(meta, analysis) {
     const w = Math.max(66, txt.length * 8 + 16);
     const x = clamp(cx - w / 2, 10, W - w - 10);
     const y = clamp(cy - 11, 10, H - 30);
-    pills.push(`<g><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="22" rx="6" fill="#070c14" stroke="${col}" stroke-width="1.2"/>
-      <text x="${(x + w / 2).toFixed(1)}" y="${(y + 15).toFixed(1)}" text-anchor="middle" fill="#f1f5f9" font-family="Segoe UI,PingFang SC,Microsoft YaHei,sans-serif" font-size="11.2" font-weight="600">${esc(txt)}</text></g>`);
+    pills.push(`<g><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="22" rx="6" fill="#ffffff" stroke="${col}" stroke-width="1.2"/>
+      <text x="${(x + w / 2).toFixed(1)}" y="${(y + 15).toFixed(1)}" text-anchor="middle" fill="#181c22" font-family="Segoe UI,PingFang SC,Microsoft YaHei,sans-serif" font-size="11.2" font-weight="600">${esc(txt)}</text></g>`);
   };
 
   if (P.hip && P.knee && P.ankle) {
@@ -163,14 +163,14 @@ function buildPostureSVG(meta, analysis) {
   if (bb) {
     const r = P.pedal ? Math.hypot(P.pedal.x - bb.x, P.pedal.y - bb.y) : 34;
     bbSvg = `<circle cx="${bb.x.toFixed(1)}" cy="${bb.y.toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="rgba(245,180,39,0.38)" stroke-dasharray="4 4" stroke-width="1.3"/>
-      ${P.pedal ? `<line x1="${bb.x.toFixed(1)}" y1="${bb.y.toFixed(1)}" x2="${P.pedal.x.toFixed(1)}" y2="${P.pedal.y.toFixed(1)}" stroke="#f5b427" stroke-width="2.6" stroke-linecap="round"/>` : ""}
-      <circle cx="${bb.x.toFixed(1)}" cy="${bb.y.toFixed(1)}" r="6" fill="none" stroke="#f5b427" stroke-width="1.8"/>
-      <circle cx="${bb.x.toFixed(1)}" cy="${bb.y.toFixed(1)}" r="2" fill="#f5b427"/>
-      <text x="${(bb.x + 11).toFixed(1)}" y="${(bb.y + 14).toFixed(1)}" fill="#f5b427" font-family="Cascadia Mono,Consolas,monospace" font-size="10" font-weight="700">BB</text>`;
+      ${P.pedal ? `<line x1="${bb.x.toFixed(1)}" y1="${bb.y.toFixed(1)}" x2="${P.pedal.x.toFixed(1)}" y2="${P.pedal.y.toFixed(1)}" stroke="#b67600" stroke-width="2.6" stroke-linecap="round"/>` : ""}
+      <circle cx="${bb.x.toFixed(1)}" cy="${bb.y.toFixed(1)}" r="6" fill="none" stroke="#b67600" stroke-width="1.8"/>
+      <circle cx="${bb.x.toFixed(1)}" cy="${bb.y.toFixed(1)}" r="2" fill="#b67600"/>
+      <text x="${(bb.x + 11).toFixed(1)}" y="${(bb.y + 14).toFixed(1)}" fill="#b67600" font-family="Cascadia Mono,Consolas,monospace" font-size="10" font-weight="700">BB</text>`;
   }
 
   const nodesSvg = POINT_KEYS.filter((k) => P[k]).map((k) =>
-    `<circle cx="${P[k].x.toFixed(1)}" cy="${P[k].y.toFixed(1)}" r="4.8" fill="#070c14" stroke="${k === "pedal" ? "#f5b427" : "#00d9ff"}" stroke-width="2.2"/>`
+    `<circle cx="${P[k].x.toFixed(1)}" cy="${P[k].y.toFixed(1)}" r="4.8" fill="#ffffff" stroke="${k === "pedal" ? "#b67600" : "#f44d19"}" stroke-width="2.2"/>`
   ).join("");
 
   return `<div class="diagram-card">
@@ -181,14 +181,14 @@ function buildPostureSVG(meta, analysis) {
     <svg viewBox="0 0 ${W} ${H}" class="posture-svg" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <pattern id="bpGrid" width="28" height="28" patternUnits="userSpaceOnUse">
-          <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(0,217,255,0.08)" stroke-width="1"/>
+          <path d="M 28 0 L 0 0 0 28" fill="none" stroke="rgba(100,109,122,0.14)" stroke-width="1"/>
         </pattern>
       </defs>
-      <rect width="${W}" height="${H}" fill="#070c15"/>
+      <rect width="${W}" height="${H}" fill="#f8fafc"/>
       <rect width="${W}" height="${H}" fill="url(#bpGrid)"/>
       ${bbSvg}
       ${arcs.join("")}
-      <g opacity="0.24" stroke="#00d9ff" stroke-width="9" stroke-linecap="round">${links.filter(([a, b]) => P[a] && P[b]).map(([a, b]) => `<line x1="${P[a].x.toFixed(1)}" y1="${P[a].y.toFixed(1)}" x2="${P[b].x.toFixed(1)}" y2="${P[b].y.toFixed(1)}"/>`).join("")}</g>
+      <g opacity="0.24" stroke="#f44d19" stroke-width="9" stroke-linecap="round">${links.filter(([a, b]) => P[a] && P[b]).map(([a, b]) => `<line x1="${P[a].x.toFixed(1)}" y1="${P[a].y.toFixed(1)}" x2="${P[b].x.toFixed(1)}" y2="${P[b].y.toFixed(1)}"/>`).join("")}</g>
       ${linesSvg}
       ${nodesSvg}
       ${pills.join("")}
@@ -230,7 +230,7 @@ export function buildReportHTML(record, analysis, findings) {
   const nearN = metricFindings.filter((x) => x.level === "near").length;
   const total = metricFindings.length;
   const score = total ? Math.round(((okN + nearN * 0.5) / total) * 100) : 0;
-  const ringCol = overall ? statusColor(overall.level) : "#00d9ff";
+  const ringCol = overall ? statusColor(overall.level) : "#f44d19";
   const r = 34, circ = 2 * Math.PI * r;
   const dashOff = circ * (1 - score / 100);
   const firstFix = metricFindings.find((x) => x.level === "bad") || metricFindings.find((x) => x.level === "near");
@@ -289,18 +289,18 @@ export function buildReportHTML(record, analysis, findings) {
   .muted{color:#64748b}
 
   /* Carbon Studio Cover Header */
-  .cover{background:linear-gradient(135deg,#070c16 0%,#0f1a2d 62%,#091621 100%);color:#f1f5f9;padding:26px 30px;display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:3px solid #00d9ff}
+  .cover{background:linear-gradient(135deg,#fff8f4 0%,#ffece2 100%);color:#181c22;padding:26px 30px;display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:3px solid #f44d19}
   .brand-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
   .brand-name{font-weight:800;letter-spacing:.08em;font-size:14px}
-  .brand-tag{font-family:"Cascadia Mono",Consolas,monospace;font-size:10px;font-weight:700;color:#00d9ff;background:rgba(0,217,255,.12);border:1px solid rgba(0,217,255,.35);padding:2px 7px;border-radius:5px}
+  .brand-tag{font-family:"Cascadia Mono",Consolas,monospace;font-size:10px;font-weight:700;color:#f44d19;background:rgba(244,77,25,.12);border:1px solid rgba(244,77,25,.35);padding:2px 7px;border-radius:5px}
   .cover h1{margin:0 0 8px;font-size:24px;letter-spacing:-.02em;line-height:1.25}
-  .cover-meta{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:#cbd5e1}
-  .cover-pill{display:inline-flex;padding:2px 9px;border-radius:99px;background:rgba(16,229,139,.14);border:1px solid rgba(16,229,139,.4);color:#6ee7b7;font-weight:600;font-size:11.5px}
+  .cover-meta{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:#36404b}
+  .cover-pill{display:inline-flex;padding:2px 9px;border-radius:99px;background:#e6f7f0;border:1px solid #a9dcc7;color:#0b7a55;font-weight:600;font-size:11.5px}
   .score-box{position:relative;width:88px;height:88px;flex:none}
   .score-box svg{width:88px;height:88px;transform:rotate(-90deg)}
   .score-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
-  .score-num{font-family:"Cascadia Mono",Consolas,monospace;font-size:20px;font-weight:800;color:#fff}
-  .score-sub{font-size:10px;color:#94a3b8;margin-top:2px}
+  .score-num{font-family:"Cascadia Mono",Consolas,monospace;font-size:20px;font-weight:800;color:#181c22}
+  .score-sub{font-size:10px;color:#646d7a;margin-top:2px}
 
   .body{padding:24px 30px 28px}
   h2{font-size:15px;font-weight:700;color:#0f172a;margin:22px 0 10px;padding-bottom:6px;border-bottom:2px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between}
@@ -311,13 +311,13 @@ export function buildReportHTML(record, analysis, findings) {
   .priority b{color:#3f2900}
 
   /* Posture Vector Diagram */
-  .diagram-card{border-radius:12px;overflow:hidden;border:1px solid #1e293b;margin:14px 0 18px;break-inside:avoid}
-  .diagram-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#0c1524;color:#cbd5e1;font-size:11.5px;font-weight:600;border-bottom:1px solid #1e293b}
+  .diagram-card{border-radius:12px;overflow:hidden;border:1px solid #e2e5e9;margin:14px 0 18px;break-inside:avoid}
+  .diagram-head{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:#f8fafc;color:#36404b;font-size:11.5px;font-weight:600;border-bottom:1px solid #e2e5e9}
   .posture-svg{display:block;width:100%;height:auto}
 
   /* 2x2 Metric Cards */
   .m-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;break-inside:avoid}
-  .m-card{border:1px solid #dbe2ec;border-top:3px solid #00a8c7;border-radius:11px;padding:13px 14px;background:#fbfdff;break-inside:avoid}
+  .m-card{border:1px solid #dbe2ec;border-top:3px solid #f44d19;border-radius:11px;padding:13px 14px;background:#fbfdff;break-inside:avoid}
   .m-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
   .m-title{font-size:12.5px;font-weight:650;color:#334155}
   .m-val-row{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}
@@ -325,9 +325,9 @@ export function buildReportHTML(record, analysis, findings) {
   .m-range{font-family:"Cascadia Mono",Consolas,monospace;font-size:11.5px;color:#64748b}
   .rg-wrap{margin:4px 0 8px}
   .rg-track{position:relative;height:9px;border-radius:99px;background:#e2e8f0}
-  .rg-near{position:absolute;top:0;bottom:0;border-radius:99px;background:rgba(245,180,39,.3)}
+  .rg-near{position:absolute;top:0;bottom:0;border-radius:99px;background:rgba(182,118,0,.25)}
   .rg-zone{position:absolute;top:-1px;bottom:-1px;border-radius:99px;background:rgba(16,185,129,.42);border:1px solid #059669}
-  .rg-dot{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .rg-dot{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.15)}
   .rg-ticks{display:flex;justify-content:space-between;font-family:"Cascadia Mono",Consolas,monospace;font-size:10px;color:#64748b;margin-top:4px}
   .m-adv{font-size:12px;background:#fff7e5;border:1px solid #f7d996;border-radius:7px;padding:6px 9px;color:#6e4200;margin-bottom:6px}
   .m-meta p{margin:2px 0;font-size:11px;color:#475569;line-height:1.45}
@@ -344,7 +344,7 @@ export function buildReportHTML(record, analysis, findings) {
   /* Tables */
   table{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px;border:1px solid #dbe2ec;border-radius:8px;overflow:hidden}
   th,td{padding:7px 9px;text-align:left;border-bottom:1px solid #e2e8f0}
-  th{background:#f1f5f9;color:#334155;font-weight:650;font-size:11.5px}
+  th{background:#181c22;color:#334155;font-weight:650;font-size:11.5px}
   tr:nth-child(even) td{background:#fafcff}
 
   /* Status Pills */
@@ -359,8 +359,8 @@ export function buildReportHTML(record, analysis, findings) {
   .note-box.ok{background:#f0fdf4;border-left-color:#10b981}
 
   .footer{margin-top:22px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
-  .print-btn{position:fixed;right:20px;bottom:20px;padding:10px 18px;border-radius:99px;background:#0f172a;color:#fff;border:none;font-size:13px;font-weight:650;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.28)}
-  .print-btn:hover{background:#009ec2}
+  .print-btn{position:fixed;right:20px;bottom:20px;padding:10px 18px;border-radius:99px;background:#f44d19;color:#fff;border:none;font-size:13px;font-weight:650;cursor:pointer;box-shadow:0 8px 24px rgba(15,23,42,.18)}
+  .print-btn:hover{background:#d94110}
 
   @media print{
     body{background:#fff;padding:0}
@@ -376,7 +376,7 @@ export function buildReportHTML(record, analysis, findings) {
   <header class="cover">
     <div>
       <div class="brand-row">
-        <svg viewBox="0 0 32 32" width="26" height="26" fill="none"><rect x="1" y="1" width="30" height="30" rx="8" fill="#0B1220" stroke="#00D9FF" stroke-opacity=".5"/><circle cx="9.5" cy="21" r="4.5" stroke="#00D9FF" stroke-width="1.6"/><circle cx="22.5" cy="21" r="4.5" stroke="#00D9FF" stroke-width="1.6"/><path d="M9.5 21L15 13H21L22.5 21M15 13L16 21H9.5" stroke="#E8F8FF" stroke-width="1.6" stroke-linecap="round"/><circle cx="16" cy="21" r="1.8" fill="#F5B427"/></svg>
+        <svg viewBox="0 0 32 32" width="26" height="26" fill="none"><rect x="1" y="1" width="30" height="30" rx="8" fill="#ffffff" stroke="#00D9FF" stroke-opacity=".5"/><circle cx="9.5" cy="21" r="4.5" stroke="#00D9FF" stroke-width="1.6"/><circle cx="22.5" cy="21" r="4.5" stroke="#00D9FF" stroke-width="1.6"/><path d="M9.5 21L15 13H21L22.5 21M15 13L16 21H9.5" stroke="#36404B" stroke-width="1.6" stroke-linecap="round"/><circle cx="16" cy="21" r="1.8" fill="#F5B427"/></svg>
         <span class="brand-name">TT·BIKEFIT</span>
         <span class="brand-tag">PRO LAB REPORT</span>
       </div>
@@ -390,7 +390,7 @@ export function buildReportHTML(record, analysis, findings) {
     </div>
     <div class="score-box">
       <svg viewBox="0 0 88 88">
-        <circle cx="44" cy="44" r="${r}" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="7"/>
+        <circle cx="44" cy="44" r="${r}" fill="none" stroke="rgba(100,109,122,.22)" stroke-width="7"/>
         <circle cx="44" cy="44" r="${r}" fill="none" stroke="${ringCol}" stroke-width="7" stroke-linecap="round"
           stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${dashOff.toFixed(2)}"/>
       </svg>

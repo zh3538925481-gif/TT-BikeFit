@@ -104,14 +104,14 @@ const video = $("video");
 const overlay = $("overlay");
 
 const COLORS = {
-  accent: "#00D9FF",
-  accentBright: "#5CEBFF",
-  ok: "#10E58B",
-  near: "#F5B427",
-  bad: "#FF4D6D",
-  info: "#38BDF8",
-  text: "#F1F5F9",
-  bgPill: "rgba(6, 10, 18, 0.86)",
+  accent: "#F44D19",
+  accentBright: "#FF8A3D",
+  ok: "#0E9F6E",
+  near: "#B67600",
+  bad: "#DC3B52",
+  info: "#2B7FD0",
+  text: "#181C22",
+  bgPill: "rgba(255, 255, 255, 0.93)",
 };
 
 const S = {
@@ -1005,7 +1005,7 @@ function drawSkeletonLayer(ctx, pts, X, Y, R, bb, opts = {}) {
     const rad = medianCrankRadiusPx(frames, bb, X, Y) || (pts.pedal?.valid ? Math.hypot(X(pts.pedal.x) - bx, Y(pts.pedal.y) - by) : 0);
     if (rad > 10) {
       ctx.save();
-      ctx.strokeStyle = "rgba(245, 180, 39, 0.36)";
+      ctx.strokeStyle = "rgba(182, 118, 0, 0.36)";
       ctx.lineWidth = 1.25;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -1013,7 +1013,7 @@ function drawSkeletonLayer(ctx, pts, X, Y, R, bb, opts = {}) {
       ctx.stroke();
       ctx.setLineDash([]);
       // TDC / BDC ticks
-      ctx.strokeStyle = "rgba(245, 180, 39, 0.65)";
+      ctx.strokeStyle = "rgba(182, 118, 0, 0.65)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(bx, by - rad - 5); ctx.lineTo(bx, by - rad + 5);
@@ -1030,7 +1030,7 @@ function drawSkeletonLayer(ctx, pts, X, Y, R, bb, opts = {}) {
         if (!pa?.valid || !pb?.valid) continue;
         const alpha = ((i - start) / 16) * 0.72;
         ctx.save();
-        ctx.strokeStyle = `rgba(245, 180, 39, ${alpha.toFixed(3)})`;
+        ctx.strokeStyle = `rgba(182, 118, 0, ${alpha.toFixed(3)})`;
         ctx.lineWidth = 1.5 + alpha * 2;
         ctx.lineCap = "round";
         ctx.beginPath();
@@ -1047,7 +1047,7 @@ function drawSkeletonLayer(ctx, pts, X, Y, R, bb, opts = {}) {
     const bx = X(bb.x), by = Y(bb.y);
     if (showSkel && pts.pedal?.valid) {
       ctx.save();
-      ctx.strokeStyle = "rgba(245, 180, 39, 0.85)";
+      ctx.strokeStyle = "rgba(182, 118, 0, 0.85)";
       ctx.lineWidth = 2.6;
       ctx.lineCap = "round";
       ctx.beginPath();
@@ -1057,7 +1057,7 @@ function drawSkeletonLayer(ctx, pts, X, Y, R, bb, opts = {}) {
       ctx.restore();
     }
     ctx.save();
-    ctx.strokeStyle = "rgba(245, 180, 39, 0.4)";
+    ctx.strokeStyle = "rgba(182, 118, 0, 0.4)";
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(bx, by, 13, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = COLORS.near;
@@ -1277,7 +1277,7 @@ function drawOverlay() {
     // Dark outer halo for instant contrast on any background
     ctx.beginPath();
     ctx.arc(cx, cy, isSel ? 7.5 : isHover ? 6.8 : 5.6, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(6, 9, 15, 0.88)";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
     ctx.fill();
 
     ctx.beginPath();
@@ -1290,7 +1290,7 @@ function drawOverlay() {
     if (isSel || isHover) {
       ctx.beginPath();
       ctx.arc(cx, cy, 11.5, 0, Math.PI * 2);
-      ctx.strokeStyle = isSel ? "#ffffff" : COLORS.accent;
+      ctx.strokeStyle = isSel ? "#181c22" : COLORS.accent;
       ctx.lineWidth = 1.6;
       ctx.globalAlpha = isSel ? 0.95 : 0.7;
       ctx.stroke();
@@ -1323,9 +1323,9 @@ function drawTimeline() {
   ctx.clearRect(0, 0, w, h);
 
   // Track background
-  ctx.fillStyle = "rgba(6, 10, 18, 0.9)";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
   ctx.beginPath(); ctx.roundRect(0, 6, w, 22, 6); ctx.fill();
-  ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
+  ctx.strokeStyle = "rgba(100, 109, 122, 0.16)";
   ctx.lineWidth = 1;
   ctx.stroke();
 
@@ -1337,14 +1337,14 @@ function drawTimeline() {
   const cs = S.analysis?.cyclesRes?.cycles || [];
   cs.forEach((cy, i) => {
     const x1 = posX(cy.startIdx), x2 = posX(cy.endIdx);
-    ctx.fillStyle = cy.valid ? "rgba(16, 229, 139, 0.22)" : "rgba(245, 180, 39, 0.15)";
+    ctx.fillStyle = cy.valid ? "rgba(14, 159, 110, 0.22)" : "rgba(182, 118, 0, 0.15)";
     ctx.fillRect(x1, 7, Math.max(2, x2 - x1), 20);
     // TDC start tick
-    ctx.strokeStyle = cy.valid ? "rgba(16, 229, 139, 0.72)" : "rgba(245, 180, 39, 0.65)";
+    ctx.strokeStyle = cy.valid ? "rgba(14, 159, 110, 0.72)" : "rgba(182, 118, 0, 0.65)";
     ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(x1, 6); ctx.lineTo(x1, 28); ctx.stroke();
     if (x2 - x1 > 28) {
-      ctx.fillStyle = cy.valid ? "#8ff8ca" : "#ffd682";
+      ctx.fillStyle = cy.valid ? "#0e9f6e" : "#b67600";
       ctx.font = '700 9.5px "Cascadia Mono", Consolas, monospace';
       ctx.fillText(`C${i + 1}`, x1 + 4, 20.5);
     }
@@ -1355,7 +1355,7 @@ function drawTimeline() {
   for (let i = 0; i < data.length; i++) {
     if (!data[i].clean) {
       const x = posX(i);
-      ctx.fillStyle = "rgba(245, 180, 39, 0.72)";
+      ctx.fillStyle = "rgba(182, 118, 0, 0.72)";
       ctx.fillRect(x - 0.8, 25, 1.6, 3);
     }
   }
@@ -1674,9 +1674,9 @@ function drawChart() {
   ctx.clearRect(0, 0, w, h);
 
   // Dark canvas backdrop
-  ctx.fillStyle = "rgba(5, 9, 16, 0.85)";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
   ctx.beginPath(); ctx.roundRect(0, 0, w, h, 10); ctx.fill();
-  ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+  ctx.strokeStyle = "rgba(100, 109, 122, 0.14)";
   ctx.lineWidth = 1;
   ctx.stroke();
 
@@ -1688,7 +1688,7 @@ function drawChart() {
   const cw = w - PAD.l - PAD.r, ch = h - PAD.t - PAD.b;
   const vals = data.map((d) => d.m[mk]).filter((v) => v != null);
   if (!vals.length) {
-    ctx.fillStyle = "#8a9bb3";
+    ctx.fillStyle = "#646d7a";
     ctx.font = "13px sans-serif";
     ctx.fillText("暂无此指标数据，请先运行骨架识别或手动标点。", 24, h / 2);
     return;
@@ -1710,9 +1710,9 @@ function drawChart() {
   const Y = (v) => PAD.t + (1 - (v - lo) / (hi - lo)) * ch;
 
   // Gridlines + Y-axis labels
-  ctx.strokeStyle = "rgba(148, 163, 184, 0.1)";
+  ctx.strokeStyle = "rgba(100, 109, 122, 0.1)";
   ctx.lineWidth = 1;
-  ctx.fillStyle = "#7b8da6";
+  ctx.fillStyle = "#646d7a";
   ctx.font = '10.5px "Cascadia Mono", Consolas, monospace';
   for (let k = 0; k <= 4; k++) {
     const v = lo + ((hi - lo) * k) / 4;
@@ -1728,9 +1728,9 @@ function drawChart() {
     const yTop = Y(Math.min(hi, bandRange[1]));
     const yBot = Y(Math.max(lo, bandRange[0]));
     if (yBot > yTop) {
-      ctx.fillStyle = "rgba(16, 229, 139, 0.12)";
+      ctx.fillStyle = "rgba(14, 159, 110, 0.12)";
       ctx.fillRect(PAD.l, yTop, cw, yBot - yTop);
-      ctx.strokeStyle = "rgba(16, 229, 139, 0.45)";
+      ctx.strokeStyle = "rgba(14, 159, 110, 0.45)";
       ctx.setLineDash([5, 4]);
       ctx.beginPath();
       ctx.moveTo(PAD.l, yTop); ctx.lineTo(w - PAD.r, yTop);
@@ -1748,11 +1748,11 @@ function drawChart() {
   cs.forEach((cy, i) => {
     const x = X(cy.startIdx);
     ctx.save();
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+    ctx.strokeStyle = "rgba(100, 109, 122, 0.25)";
     ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.moveTo(x, PAD.t); ctx.lineTo(x, PAD.t + ch); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = cy.valid ? "#6ee7b7" : "#fcd34d";
+    ctx.fillStyle = cy.valid ? "#0e9f6e" : "#b67600";
     ctx.font = '700 10px "Cascadia Mono", Consolas, monospace';
     ctx.fillText(`C${i + 1}`, x + 3, PAD.t - 5);
     ctx.restore();
@@ -1761,8 +1761,8 @@ function drawChart() {
   // Subtle vertical area gradient under curve
   ctx.save();
   const grad = ctx.createLinearGradient(0, PAD.t, 0, PAD.t + ch);
-  grad.addColorStop(0, "rgba(0, 217, 255, 0.24)");
-  grad.addColorStop(1, "rgba(0, 217, 255, 0.0)");
+  grad.addColorStop(0, "rgba(244, 77, 25, 0.24)");
+  grad.addColorStop(1, "rgba(244, 77, 25, 0.0)");
   let started = false, lastX = PAD.l;
   ctx.beginPath();
   for (let i = 0; i < n; i++) {
@@ -1808,7 +1808,7 @@ function drawChart() {
       ctx.arc(X(eIdx), Y(eVal), 3.3, 0, Math.PI * 2);
       ctx.fillStyle = COLORS.ok;
       ctx.fill();
-      ctx.strokeStyle = "#050910";
+      ctx.strokeStyle = "#ffffff";
       ctx.lineWidth = 1.2;
       ctx.stroke();
     }
@@ -1817,12 +1817,12 @@ function drawChart() {
   // Hover crosshair
   if (S.chartHoverIdx != null && S.chartHoverIdx >= 0 && S.chartHoverIdx < n) {
     const hx = X(S.chartHoverIdx);
-    ctx.strokeStyle = "rgba(241, 245, 249, 0.35)";
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.3)";
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(hx, PAD.t); ctx.lineTo(hx, PAD.t + ch); ctx.stroke();
     const hv = data[S.chartHoverIdx].m[mk];
     if (hv != null) {
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = COLORS.accent;
       ctx.beginPath(); ctx.arc(hx, Y(hv), 3.5, 0, Math.PI * 2); ctx.fill();
     }
   }
@@ -1835,7 +1835,7 @@ function drawChart() {
     ctx.beginPath(); ctx.moveTo(cx, PAD.t); ctx.lineTo(cx, PAD.t + ch); ctx.stroke();
     const v = data[S.cur].m[mk];
     if (v != null) {
-      ctx.fillStyle = "rgba(255, 77, 109, 0.3)";
+      ctx.fillStyle = "rgba(220, 59, 82, 0.3)";
       ctx.beginPath(); ctx.arc(cx, Y(v), 7.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = COLORS.bad;
       ctx.beginPath(); ctx.arc(cx, Y(v), 4, 0, Math.PI * 2); ctx.fill();
@@ -1846,7 +1846,7 @@ function drawChart() {
   }
 
   // X-axis time ticks
-  ctx.fillStyle = "#7b8da6";
+  ctx.fillStyle = "#646d7a";
   ctx.font = '10.5px "Cascadia Mono", Consolas, monospace';
   ctx.textAlign = "center";
   for (let k = 0; k <= 4; k++) {
@@ -2741,7 +2741,7 @@ function drawCmpOverlay(videoEl, canvasEl, an, tCur, color) {
     ctx.arc(X(p.x), Y(p.y), 4, 0, Math.PI * 2);
     ctx.fillStyle = p.source === "interp" ? COLORS.near : color;
     ctx.fill();
-    ctx.strokeStyle = "#06090f";
+    ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 1.4;
     ctx.stroke();
   }
@@ -3009,7 +3009,7 @@ document.querySelectorAll("#studioStepper [data-step]").forEach((btn) => {
     const step = btn.dataset.step;
     if (step === "preset") {
       $("deckPrimary")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      $("deckPrimary")?.animate?.([{ boxShadow: "inset 0 0 0 1px rgba(0,217,255,0)" }, { boxShadow: "inset 0 0 0 1.5px rgba(0,217,255,0.75)" }, { boxShadow: "inset 0 0 0 1px rgba(0,217,255,0)" }], { duration: 650 });
+      $("deckPrimary")?.animate?.([{ boxShadow: "inset 0 0 0 1px rgba(244,77,25,0)" }, { boxShadow: "inset 0 0 0 1.5px rgba(244,77,25,0.75)" }, { boxShadow: "inset 0 0 0 1px rgba(244,77,25,0)" }], { duration: 650 });
     } else if (step === "detect") {
       openWorkbench("detect", { forceOpen: true });
     } else if (step === "bb") {
