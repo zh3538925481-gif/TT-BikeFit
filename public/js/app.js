@@ -12,6 +12,11 @@ import { FilesetResolver, PoseLandmarker } from "../vendor/mediapipe/vision_bund
 // 站点根地址：本地 server 是 http://127.0.0.1:3210/，GitHub Pages 是 https://xxx.github.io/TT-BikeFit/
 const BASE = new URL("../", import.meta.url).href;
 
+// 手机/平板（含 iPadOS 伪装成 Macintosh 的 UA）
+const IS_MOBILE_DEVICE =
+  /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") ||
+  ((navigator.maxTouchPoints || 0) > 1 && /Macintosh/i.test(navigator.userAgent || ""));
+
 // 视频地址：本地 server 直接用接口路径；在线版走浏览器本地存储（blob URL）
 async function recordVideoSrc(id) {
   if (window.TT_LOCAL_STORE) return await window.TT_LOCAL_STORE.videoURL(id);
@@ -2148,6 +2153,13 @@ bindSegGroup("styleSwitch", applyStyle);
 bindSegGroup("modelSwitch", (val) => { $("selModel").value = val; updateWorkbenchBadges(); });
 $("selModel").onchange = () => { syncSegGroup("modelSwitch", $("selModel").value); updateWorkbenchBadges(); };
 
+// 手机/平板默认用轻量模型（5.7MB，加载快很多）；用户仍可自己在「选择识别模型」里切回 full / heavy
+if (IS_MOBILE_DEVICE) {
+  $("selModel").value = "lite";
+  syncSegGroup("modelSwitch", "lite");
+  updateWorkbenchBadges();
+}
+
 for (const [id, key] of [["inpDistance", "raceDistance"], ["inpPower", "power"], ["inpCadence", "cadence"], ["inpFeeling", "feeling"], ["inpSetup", "bikeConfig"]]) {
   $(id).onchange = () => {
     if (!S.rec) return;
@@ -2274,9 +2286,52 @@ async function getLandmarker(modelName) {
   if (S.landmarker && S.landmarkerModel === modelName) return S.landmarker;
   try { S.landmarker?.close?.(); } catch {}
   S.landmarker = null;
+  const setLoadStatus = (t, pct = 4) => {
+    const el = $("detectStatus");
+    if (el) el.textContent = t;
+    setPipelineBanner(true, "第 2/2 步 · MediaPipe 骨架追踪", t, pct);
+  };
+
+  // 自己下载模型文件：能看到进度（下载中数字在动）；浏览器会缓存，第二次几乎秒开
+  const modelUrl = `${BASE}models/pose_landmarker_${modelName}.task`;
+  setLoadStatus(`正在下载识别模型（${modelName}）…`);
+  let modelBuf;
+  try {
+    const r = await fetch(modelUrl);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const total = Number(r.headers.get("content-length")) || 0;
+    if (r.body && r.body.getReader) {
+      const reader = r.body.getReader();
+      const chunks = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        got += value.length;
+        const mb = (got / 1048576).toFixed(1);
+        setLoadStatus(
+          total
+            ? `正在下载识别模型 ${mb} / ${(total / 1048576).toFixed(1)} MB…`
+            : `正在下载识别模型 ${mb} MB…`,
+          total ? Math.min(100, (got / total) * 100) : 4
+        );
+      }
+      modelBuf = new Uint8Array(got);
+      let off = 0;
+      for (const c of chunks) { modelBuf.set(c, off); off += c.length; }
+    } else {
+      modelBuf = new Uint8Array(await r.arrayBuffer());
+    }
+  } catch (e) {
+    throw new Error(`识别模型下载失败（${(e && e.message) || e}），请检查网络后重试`);
+  }
+
+  setLoadStatus("正在加载识别引擎（首次约 15MB）…");
   const vision = await FilesetResolver.forVisionTasks(BASE + "vendor/mediapipe/wasm");
+  setLoadStatus(`正在启动识别模型（${modelName}）…`);
   const opts = (delegate) => ({
-    baseOptions: { modelAssetPath: `${BASE}models/pose_landmarker_${modelName}.task`, delegate },
+    baseOptions: { modelAssetBuffer: modelBuf.slice(), delegate },
     runningMode: "IMAGE",
     numPoses: 1,
     minPoseDetectionConfidence: 0.3,
