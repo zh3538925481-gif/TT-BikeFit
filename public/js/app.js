@@ -7,7 +7,16 @@ import {
 import { DISCIPLINES, JUDGED, getRange, fitSettings, disciplineLabel, styleLabel } from "./ranges.js";
 import { parseFrameGeo, frameGeoLines } from "./framegeo.js";
 import { buildCSV, buildReportHTML } from "./report.js";
-import { FilesetResolver, PoseLandmarker } from "/vendor/mediapipe/vision_bundle.mjs";
+import { FilesetResolver, PoseLandmarker } from "../vendor/mediapipe/vision_bundle.mjs";
+
+// 站点根地址：本地 server 是 http://127.0.0.1:3210/，GitHub Pages 是 https://xxx.github.io/TT-BikeFit/
+const BASE = new URL("../", import.meta.url).href;
+
+// 视频地址：本地 server 直接用接口路径；在线版走浏览器本地存储（blob URL）
+async function recordVideoSrc(id) {
+  if (window.TT_LOCAL_STORE) return await window.TT_LOCAL_STORE.videoURL(id);
+  return `/api/records/${id}/video`;
+}
 
 const $ = (id) => document.getElementById(id);
 const video = $("video");
@@ -481,7 +490,7 @@ async function openRecord(id) {
   video.pause();
   S.playing = false;
   $("btnPlay").textContent = "▶ 播放";
-  video.src = `/api/records/${id}/video`;
+  video.src = await recordVideoSrc(id);
 
   await new Promise((res) => {
     if (video.readyState >= 1) return res();
@@ -2265,9 +2274,9 @@ async function getLandmarker(modelName) {
   if (S.landmarker && S.landmarkerModel === modelName) return S.landmarker;
   try { S.landmarker?.close?.(); } catch {}
   S.landmarker = null;
-  const vision = await FilesetResolver.forVisionTasks("/vendor/mediapipe/wasm");
+  const vision = await FilesetResolver.forVisionTasks(BASE + "vendor/mediapipe/wasm");
   const opts = (delegate) => ({
-    baseOptions: { modelAssetPath: `/models/pose_landmarker_${modelName}.task`, delegate },
+    baseOptions: { modelAssetPath: `${BASE}models/pose_landmarker_${modelName}.task`, delegate },
     runningMode: "IMAGE",
     numPoses: 1,
     minPoseDetectionConfidence: 0.3,
@@ -2666,8 +2675,8 @@ $("btnCmpStart").onclick = async () => {
     const vA = $("cmpVideoA"), vB = $("cmpVideoB");
     $("cmpNameA").textContent = A.rec.meta.name || "记录 A";
     $("cmpNameB").textContent = B.rec.meta.name || "记录 B";
-    vA.src = `/api/records/${A.rec.id}/video`;
-    vB.src = `/api/records/${idB}/video`;
+    vA.src = await recordVideoSrc(A.rec.id);
+    vB.src = await recordVideoSrc(idB);
     await Promise.all([waitMeta(vA), waitMeta(vB)]);
     stopCompare();
     const t0A = cycA.tStart, durA = Math.max(0.05, cycA.tEnd - cycA.tStart);

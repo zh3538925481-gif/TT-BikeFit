@@ -1926,3 +1926,16 @@ progress::-webkit-progress-value { background: linear-gradient(90deg, var(--acce
     transition-duration: 0.001ms !important;
   }
 }
+
+/* 在线版（GitHub Pages）数据存本机浏览器提示条 */
+.online-notice {
+  margin: 0 0 14px;
+  padding: 9px 14px;
+  border: 1px solid var(--near-line, rgba(245, 180, 39, 0.4));
+  background: var(--near-soft, rgba(245, 180, 39, 0.14));
+  color: var(--txt-1, #cbd5e1);
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.online-notice[hidden] { display: none; }

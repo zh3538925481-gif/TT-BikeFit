@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TT·BIKEFIT Pro Lab — 骑行生物力学视频分析</title>
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="./style.css">
 </head>
 <body>
 
@@ -57,6 +57,7 @@
 
 <!-- ============ 首页 ============ -->
 <main id="view-home" class="view-container">
+  <div id="onlineNotice" class="online-notice" hidden>在线版：视频和记录只保存在当前设备的浏览器里（不上传服务器）。换设备或清浏览器数据会看不到，重要记录请用「导出交付报告」保存。</div>
   <section class="home-hero">
     <div class="hero-copy">
       <div class="hero-eyebrow"><span class="live-dot"></span> BIOMECHANICS KINEMATIC STUDIO · V0.3</div>
@@ -687,6 +688,7 @@
   </div>
 </div>
 
-<script type="module" src="/js/app.js"></script>
+<script src="./js/local-store.js"></script>
+<script type="module" src="./js/app.js"></script>
 </body>
 </html>
