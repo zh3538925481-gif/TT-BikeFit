@@ -17,6 +17,78 @@ const IS_MOBILE_DEVICE =
   /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") ||
   ((navigator.maxTouchPoints || 0) > 1 && /Macintosh/i.test(navigator.userAgent || ""));
 
+// 在线版的模型和识别引擎优先走 jsDelivr（GitHub 仓库镜像，国内一般能直连，不用翻墙）
+// 注意：heavy 模型 30MB 超过 jsDelivr 的 20MB 限制，只能走原站
+const ASSET_MIRRORS = window.TT_LOCAL_STORE
+  ? [
+      "https://cdn.jsdelivr.net/gh/zh3538925481-gif/TT-BikeFit@main/public/",
+      "https://fastly.jsdelivr.net/gh/zh3538925481-gif/TT-BikeFit@main/public/",
+      "https://gcore.jsdelivr.net/gh/zh3538925481-gif/TT-BikeFit@main/public/",
+    ]
+  : [];
+
+let assetBasePromise = null;
+// 探一下哪个镜像通（拿个小文件试），返回用哪个源当资源根；全不通就回本站
+function getAssetBase() {
+  if (!ASSET_MIRRORS.length) return Promise.resolve(BASE);
+  if (!assetBasePromise) {
+    assetBasePromise = (async () => {
+      for (const b of ASSET_MIRRORS) {
+        try {
+          const ac = new AbortController();
+          const tm = setTimeout(() => ac.abort(), 6000);
+          const r = await fetch(b + "vendor/mediapipe/vision_bundle.mjs", { signal: ac.signal });
+          clearTimeout(tm);
+          try { r.body?.cancel?.(); } catch {}
+          if (r.ok) return b;
+        } catch {}
+      }
+      return BASE;
+    })();
+  }
+  return assetBasePromise;
+}
+
+// 按顺序尝试多个地址，谁通用谁；返回完整 Uint8Array；单个地址限时 perTryMs
+async function fetchBytesWithFallback(urls, onProgress, perTryMs = 25000) {
+  let lastErr = null;
+  for (const url of urls) {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), perTryMs);
+    try {
+      const r = await fetch(url, { signal: ac.signal });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (!(r.body && r.body.getReader)) {
+        const buf = new Uint8Array(await r.arrayBuffer());
+        clearTimeout(timer);
+        if (onProgress) onProgress(buf.length, buf.length, url);
+        return buf;
+      }
+      const total = Number(r.headers.get("content-length")) || 0;
+      const reader = r.body.getReader();
+      const chunks = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        got += value.length;
+        if (onProgress) onProgress(got, total, url);
+      }
+      clearTimeout(timer);
+      const buf = new Uint8Array(got);
+      let off = 0;
+      for (const c of chunks) { buf.set(c, off); off += c.length; }
+      return buf;
+    } catch (e) {
+      lastErr = e;
+      clearTimeout(timer);
+      try { ac.abort(); } catch {}
+    }
+  }
+  throw lastErr || new Error("下载失败");
+}
+
 // 视频地址：本地 server 直接用接口路径；在线版走浏览器本地存储（blob URL）
 async function recordVideoSrc(id) {
   if (window.TT_LOCAL_STORE) return await window.TT_LOCAL_STORE.videoURL(id);
@@ -2292,45 +2364,44 @@ async function getLandmarker(modelName) {
     setPipelineBanner(true, "第 2/2 步 · MediaPipe 骨架追踪", t, pct);
   };
 
-  // 自己下载模型文件：能看到进度（下载中数字在动）；浏览器会缓存，第二次几乎秒开
-  const modelUrl = `${BASE}models/pose_landmarker_${modelName}.task`;
+  // 资源根：在线版优先国内镜像（jsDelivr），不通再回原站
+  const assetBase = await getAssetBase();
+
+  // 1) 自己下载模型：能看到进度；某个源失败/超时会自动换下一个
+  const rel = `models/pose_landmarker_${modelName}.task`;
+  const urls = Array.from(new Set([
+    ...(modelName === "heavy" ? [] : [assetBase, ...ASSET_MIRRORS].map((b) => b + rel)),
+    BASE + rel,
+  ]));
   setLoadStatus(`正在下载识别模型（${modelName}）…`);
   let modelBuf;
   try {
-    const r = await fetch(modelUrl);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    const total = Number(r.headers.get("content-length")) || 0;
-    if (r.body && r.body.getReader) {
-      const reader = r.body.getReader();
-      const chunks = [];
-      let got = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        got += value.length;
-        const mb = (got / 1048576).toFixed(1);
-        // 网页是 gzip 压缩传输的，Content-Length 是压缩后大小；解压后的字节数可能超过它，这时只报已下载量
-        const showTotal = total && got <= total * 1.02;
-        setLoadStatus(
-          showTotal
-            ? `正在下载识别模型 ${mb} / ${(total / 1048576).toFixed(1)} MB…`
-            : `正在下载识别模型 ${mb} MB…`,
-          showTotal ? Math.min(100, (got / total) * 100) : 4
-        );
-      }
-      modelBuf = new Uint8Array(got);
-      let off = 0;
-      for (const c of chunks) { modelBuf.set(c, off); off += c.length; }
-    } else {
-      modelBuf = new Uint8Array(await r.arrayBuffer());
-    }
+    modelBuf = await fetchBytesWithFallback(urls, (got, total, url) => {
+      const mb = (got / 1048576).toFixed(1);
+      const fromMirror = !url.startsWith(BASE) ? "（国内镜像）" : "";
+      // 网页是 gzip 压缩传输的，Content-Length 是压缩后大小；解压后的字节数可能超过它，这时只报已下载量
+      const showTotal = total && got <= total * 1.02;
+      setLoadStatus(
+        showTotal
+          ? `正在下载识别模型${fromMirror} ${mb} / ${(total / 1048576).toFixed(1)} MB…`
+          : `正在下载识别模型${fromMirror} ${mb} MB…`,
+        showTotal ? Math.min(100, (got / total) * 100) : 4
+      );
+    });
   } catch (e) {
     throw new Error(`识别模型下载失败（${(e && e.message) || e}），请检查网络后重试`);
   }
 
+  // 2) 识别引擎（wasm）
   setLoadStatus("正在加载识别引擎（首次约 15MB）…");
-  const vision = await FilesetResolver.forVisionTasks(BASE + "vendor/mediapipe/wasm");
+  let vision;
+  try {
+    vision = await FilesetResolver.forVisionTasks(assetBase + "vendor/mediapipe/wasm");
+  } catch (e) {
+    if (assetBase === BASE) throw e;
+    console.warn("镜像加载识别引擎失败，换本站重试：", e);
+    vision = await FilesetResolver.forVisionTasks(BASE + "vendor/mediapipe/wasm");
+  }
   setLoadStatus(`正在启动识别模型（${modelName}）…`);
   const opts = (delegate) => ({
     baseOptions: { modelAssetBuffer: modelBuf.slice(), delegate },
